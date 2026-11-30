@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0F2537">
+  <meta name="description" content="Manual interactivo de usuario de Cafetería Tec.">
+  <title>Manual interactivo | Cafetería Tec</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Cafetería Tec, inicio">
+        <span class="brand-mark">☕</span>
+        <span><strong>CAFETERÍA TEC</strong><small>Manual de usuario</small></span>
+      </a>
+      <div class="side-label">CONTENIDO</div>
+      <nav id="sideNav" aria-label="Secciones del manual">
+        <button class="nav-item active" data-section="0"><span>⌂</span> Bienvenida</button>
+        <button class="nav-item" data-section="1"><span>↪</span> Inicio de sesión</button>
+        <button class="nav-item" data-section="2"><span>▦</span> Menú principal</button>
+        <button class="nav-item" data-section="3"><span>☷</span> Productos</button>
+        <button class="nav-item" data-section="4"><span>▤</span> Detalle del producto</button>
+        <button class="nav-item" data-section="5"><span>🛒</span> Carrito</button>
+        <button class="nav-item" data-section="6"><span>◷</span> Seguimiento</button>
+        <button class="nav-item" data-section="7"><span>▣</span> Panel del personal</button>
+        <button class="nav-item" data-section="8"><span>⌘</span> Acerca del proyecto</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="progress-label"><span>Tu recorrido</span><strong id="progressText">0 de 9</strong></div>
+        <div class="progress-track"><div id="progressBar"></div></div>
+        <p>Proyecto académico<br><b>Cafetería Tec</b></p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menú">☰</button>
+        <div class="breadcrumb">Manual / <strong id="crumb">Bienvenida</strong></div>
+        <span class="version">GUÍA INTERACTIVA</span>
+      </header>
+
+      <section class="welcome-banner">
+        <div class="welcome-copy">
+          <span class="eyebrow">GUÍA DE USUARIO</span>
+          <h1>Tu cafetería,<br><em>a un clic.</em></h1>
+          <p>Conoce cómo explorar el menú, realizar un pedido y consultar su avance en Cafetería Tec.</p>
+          <button class="primary-btn" id="startBtn">Comenzar recorrido <span>→</span></button>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-circle"></div><div class="coffee-cup">☕</div>
+          <div class="floating-card card-one">✓ Pedido recibido</div>
+          <div class="floating-card card-two">🍔 Menú disponible</div>
+        </div>
+      </section>
+
+      <div class="content-wrap">
+        <div class="section-heading">
+          <div><span class="eyebrow dark">APRENDE PASO A PASO</span><h2 id="sectionTitle">Bienvenido a Cafetería Tec</h2></div>
+          <span class="step-count" id="stepCount">01 / 09</span>
+        </div>
+        <div class="lesson-layout">
+          <article class="lesson-card">
+            <div class="lesson-icon" id="lessonIcon">☕</div>
+            <h3 id="lessonHeading">Una experiencia sencilla</h3>
+            <p id="lessonText">Este manual te acompaña por las principales secciones del sistema y explica para qué sirve cada pantalla.</p>
+            <div class="tip-box" id="tipBox"><strong>CONSEJO</strong><span>Utiliza el menú de la izquierda para cambiar de sección en cualquier momento.</span></div>
+            <div class="lesson-actions">
+              <button class="secondary-btn" id="prevBtn" disabled>← Anterior</button>
+              <button class="primary-btn" id="nextBtn">Siguiente sección →</button>
+            </div>
+          </article>
+          <aside class="visual-card">
+            <div class="visual-top"><span>VISTA DEL SISTEMA</span><span class="dots">● ● ●</span></div>
+            <div class="visual-content" id="visualContent">
+              <div class="mock-phone">
+                <div class="mock-status">9:41　 ▮▮▮</div>
+                <div class="mock-brand">☕ Cafetería Tec</div>
+                <div class="mock-greeting">¡Hola!<br><small>¿Qué te gustaría pedir hoy?</small></div>
+                <div class="mock-categories"><span>🥐<small>Desayunos</small></span><span>🍽️<small>Comidas</small></span><span>🥤<small>Bebidas</small></span><span>🍟<small>Snacks</small></span></div>
+                <div class="mock-bottom">⌂　　　 ▦　　　 🛒　　　 ♙</div>
+              </div>
+            </div>
+            <p class="visual-caption" id="visualCaption">Representación ilustrativa basada en la propuesta de interfaz.</p>
+          </aside>
+        </div>
+
+        <section class="reference-section">
+          <div class="reference-head"><div><span class="eyebrow dark">DISEÑO DEL PROYECTO</span><h2>Así se visualiza Cafetería Tec</h2></div><span class="tag">REFERENCIA VISUAL</span></div>
+          <img class="reference-image" src="assets/diseno-referencia.jpg" alt="Montaje de las pantallas y diagramas del diseño de Cafetería Tec">
+          <p class="reference-note">Imagen de referencia tomada del diseño compartido para este manual. Las pantallas finales pueden cambiar conforme avance el desarrollo.</p>
+        </section>
+
+        <section class="about-section" id="aboutSection">
+          <span class="eyebrow dark">INFORMACIÓN DEL PROYECTO</span>
+          <h2>Acerca de Cafetería Tec</h2>
+          <p>La propuesta busca facilitar la consulta del menú, la selección de productos, la realización de pedidos y el seguimiento de las órdenes. También contempla una vista para que el personal de cafetería organice los pedidos por estado.</p>
+          <div class="about-grid">
+            <div class="about-tile"><span>🎨</span><b>Diseño visual</b><small>Fondo oscuro #0F2537 y azul institucional #1B3B5B.</small></div>
+            <div class="about-tile"><span>📱</span><b>Interfaz</b><small>Maquetado y desarrollo de pantallas con Flutter y Dart, según el diseño.</small></div>
+            <div class="about-tile"><span>🗃️</span><b>Datos</b><small>Se contemplan las tablas USUARIOS, PRODUCTOS, PEDIDOS y DETALLE_PEDIDO.</small></div>
+          </div>
+          <div class="contribution"><div class="contribution-icon">✦</div><div><b>Mi aportación</b><p>Documentación del proyecto y colaboración en el desarrollo de interfaces con Flutter: descripción de pantallas, organización de la información y apoyo en la navegación visual del sistema.</p></div></div>
+        </section>
+      </div>
+      <footer><strong>CAFETERÍA TEC</strong><span>Manual interactivo de usuario · Proyecto académico</span></footer>
+    </main>
+  </div>
+  <div class="mobile-scrim" id="scrim"></div>
+  <script src="script.js"></script>
+</body>
+</html>
