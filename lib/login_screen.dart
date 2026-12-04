@@ -5,25 +5,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'categorias_screen.dart';
 import 'registro_screen.dart';
 
-// ======================================================
-// IDENTIDAD VISUAL - CAFETERÍA TEC
-// ======================================================
-
 class AppColors {
-  static const primary = Color(0xFF244C3A);
-  static const primaryLight = Color(0xFF426B52);
-  static const background = Color(0xFFF5F3EB);
-  static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF202B25);
-  static const secondary = Color(0xFF858D86);
-  static const border = Color(0xFFE7EAE3);
-  static const error = Color(0xFFB54747);
-  static const gold = Color(0xFFC6A66B);
+  static const Color verde = Color(0xFF244C3A);
+  static const Color verdeClaro = Color(0xFF426B52);
+  static const Color fondo = Color(0xFFF5F3EB);
+  static const Color blanco = Colors.white;
+  static const Color texto = Color(0xFF202B25);
+  static const Color gris = Color(0xFF858D86);
+  static const Color borde = Color(0xFFE7EAE3);
+  static const Color dorado = Color(0xFFC6A66B);
 }
-
-// ======================================================
-// LOGIN SCREEN
-// ======================================================
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -33,658 +24,559 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final TextEditingController matriculaController =
+      TextEditingController();
 
-  final _matriculaController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final TextEditingController passwordController =
+      TextEditingController();
 
-  bool _isLoading = false;
-  bool _obscurePassword = true;
+  bool ocultarPassword = true;
+  bool cargando = false;
 
   @override
   void dispose() {
-    _matriculaController.dispose();
-    _passwordController.dispose();
+    matriculaController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
-  // ====================================================
-  // NOTIFICACIONES
-  // ====================================================
+  // ==========================================
+  // INICIAR SESIÓN CON SUPABASE
+  // ==========================================
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
-    if (!mounted) return;
+  Future<void> _iniciarSesion() async {
+    if (cargando) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isError
-                  ? Icons.error_outline
-                  : Icons.check_circle_outline,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(message)),
-          ],
-        ),
-        backgroundColor:
-            isError ? AppColors.error : AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
-  }
+    final matricula = matriculaController.text.trim();
+    final password = passwordController.text;
 
-  // ====================================================
-  // AUTENTICACIÓN
-  // ====================================================
+    if (matricula.isEmpty || password.isEmpty) {
+      _mostrarMensaje(
+        'Ingresa tu matrícula y contraseña.',
+      );
+      return;
+    }
 
-  Future<void> _login() async {
-    if (_isLoading) return;
-
-    if (!_formKey.currentState!.validate()) return;
-
-    FocusScope.of(context).unfocus();
-
-    setState(() => _isLoading = true);
+    setState(() {
+      cargando = true;
+    });
 
     try {
-      final supabase = Supabase.instance.client;
+      debugPrint('CONSULTANDO USUARIO EN SUPABASE...');
 
-      final matricula = _matriculaController.text.trim();
-      final password = _passwordController.text;
-
-      final usuario = await supabase
+      final usuario = await Supabase.instance.client
           .from('usuarios')
           .select('matricula, nombre, rol')
           .eq('matricula', matricula)
           .eq('contrasena', password)
           .maybeSingle();
 
+      debugPrint('RESULTADO SUPABASE: $usuario');
+
       if (!mounted) return;
 
       if (usuario == null) {
-        _showMessage(
-          'Las credenciales ingresadas no son correctas.',
-          isError: true,
+        _mostrarMensaje(
+          'Matrícula o contraseña incorrectas.',
         );
         return;
       }
 
       final nombre =
-          (usuario['nombre'] ?? 'Estudiante').toString();
+          usuario['nombre']?.toString() ?? 'Usuario';
 
-      final rol = (usuario['rol'] ?? 'estudiante')
-          .toString()
-          .toLowerCase();
+      final rol = usuario['rol']
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+          '';
 
       if (rol == 'personal' || rol == 'empleado') {
-        _showMessage(
-          'El módulo de personal todavía no está disponible.',
-          isError: true,
+        _mostrarMensaje(
+          'No tienes permisos para ingresar como estudiante.',
         );
         return;
       }
 
+      debugPrint('INICIANDO NAVEGACIÓN A CATEGORÍAS...');
+
       Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, animation, secondaryAnimation) =>
-              CategoriasScreen(
+        MaterialPageRoute(
+          builder: (context) => CategoriasScreen(
             nombreUsuario: nombre,
           ),
-          transitionsBuilder:
-              (_, animation, secondaryAnimation, child) {
-            return FadeTransition(
-              opacity: animation,
-              child: child,
-            );
-          },
-          transitionDuration:
-              const Duration(milliseconds: 350),
         ),
       );
-    } on PostgrestException catch (e) {
-      debugPrint('Supabase error: ${e.message}');
+    } catch (error, stackTrace) {
+      debugPrint('ERROR AL INICIAR SESIÓN: $error');
+      debugPrint('$stackTrace');
 
-      _showMessage(
-        'No fue posible validar tus credenciales.',
-        isError: true,
-      );
-    } catch (e) {
-      debugPrint('Login error: $e');
+      if (!mounted) return;
 
-      _showMessage(
-        'Ocurrió un error inesperado.',
-        isError: true,
+      _mostrarMensaje(
+        'No fue posible iniciar sesión. Verifica tu conexión.',
       );
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          cargando = false;
+        });
       }
     }
   }
 
-  // ====================================================
-  // REGISTRO
-  // ====================================================
-
-  void _openRegister() {
-    if (_isLoading) return;
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const RegistroScreen(),
+  void _mostrarMensaje(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.verde,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
       ),
     );
   }
 
-  // ====================================================
-  // CONSTRUCTOR PRINCIPAL RESPONSIVE
-  // ====================================================
+  // ==========================================
+  // INTERFAZ PRINCIPAL
+  // ==========================================
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.fondo,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final width = constraints.maxWidth;
+            final ancho = constraints.maxWidth;
 
-            final isDesktop = width >= 850;
+            if (ancho >= 850) {
+              return _buildDesktop();
+            }
 
-            final horizontalPadding = width < 360
-                ? 16.0
-                : width < 600
-                    ? 22.0
-                    : 32.0;
-
-            return Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: horizontalPadding,
-                  vertical: 24,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 1120,
-                  ),
-                  child: isDesktop
-                      ? _buildDesktopLayout()
-                      : _buildMobileLayout(width),
-                ),
-              ),
-            );
+            return _buildMobile(ancho);
           },
         ),
       ),
     );
   }
 
-  // ====================================================
-  // ESCRITORIO
-  // ====================================================
+  // ==========================================
+  // DISEÑO PARA CELULAR Y TABLET
+  // ==========================================
 
-  Widget _buildDesktopLayout() {
-    return Container(
-      constraints: const BoxConstraints(
-        minHeight: 650,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.08),
-            blurRadius: 45,
-            offset: const Offset(0, 20),
+  Widget _buildMobile(double ancho) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: ancho < 360 ? 19 : 25,
+          vertical: 30,
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: 460,
           ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: _buildBrandPanel(),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
+              _buildCoffeeLogo(),
+              const SizedBox(height: 24),
+              _buildBrandTitle(),
+              const SizedBox(height: 35),
+              _buildLoginCard(),
+              const SizedBox(height: 22),
+              _buildFooter(),
+            ],
           ),
-          Expanded(
-            flex: 4,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 55,
-                vertical: 45,
-              ),
-              child: _buildLoginForm(),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  // ====================================================
-  // PANEL INSTITUCIONAL
-  // ====================================================
+  // ==========================================
+  // DISEÑO PARA COMPUTADORA
+  // ==========================================
 
-  Widget _buildBrandPanel() {
-    return Container(
-      padding: const EdgeInsets.all(48),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary,
-            Color(0xFF183729),
-          ],
+  Widget _buildDesktop() {
+    return Row(
+      children: [
+        Expanded(
+          flex: 5,
+          child: Container(
+            height: double.infinity,
+            padding: const EdgeInsets.all(55),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.verde,
+                  AppColors.verdeClaro,
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildDesktopLogo(),
+                const SizedBox(height: 55),
+                const Text(
+                  'Tu momento,\ntu sabor,\ntu cafetería.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 43,
+                    height: 1.2,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Disfruta de una experiencia práctica y sencilla '
+                  'para consultar nuestro menú y realizar tus pedidos.',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.75),
+                    fontSize: 16,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 40),
+                Icon(
+                  Icons.local_cafe_rounded,
+                  size: 115,
+                  color: Colors.white.withOpacity(0.12),
+                ),
+              ],
+            ),
+          ),
         ),
+        Expanded(
+          flex: 5,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(45),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 430,
+                ),
+                child: Column(
+                  children: [
+                    _buildBrandTitle(),
+                    const SizedBox(height: 35),
+                    _buildLoginCard(),
+                    const SizedBox(height: 25),
+                    _buildFooter(),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // LOGOTIPO
+  // ==========================================
+
+  Widget _buildCoffeeLogo() {
+    return Container(
+      width: 85,
+      height: 85,
+      decoration: BoxDecoration(
+        color: AppColors.verde,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.verde.withOpacity(0.20),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: const Icon(
+        Icons.local_cafe_rounded,
+        size: 46,
+        color: Colors.white,
+      ),
+    );
+  }
+
+  Widget _buildDesktopLogo() {
+    return Row(
+      children: [
+        Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.13),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Icon(
+            Icons.local_cafe_rounded,
+            size: 32,
+            color: Colors.white,
+          ),
+        ),
+        const SizedBox(width: 15),
+        const Text(
+          'CAFETERÍA TEC',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            letterSpacing: 1,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // TITULO
+  // ==========================================
+
+  Widget _buildBrandTitle() {
+    return Column(
+      children: [
+        const Text(
+          'Cafetería Tec',
+          style: TextStyle(
+            color: AppColors.verde,
+            fontSize: 29,
+            fontWeight: FontWeight.w900,
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'SABOR QUE TE ACOMPAÑA',
+          style: TextStyle(
+            color: AppColors.gris,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 2,
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'Bienvenido de nuevo',
+          style: TextStyle(
+            color: AppColors.texto,
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 7),
+        const Text(
+          'Ingresa tus datos para continuar.',
+          style: TextStyle(
+            color: AppColors.gris,
+            fontSize: 13,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ==========================================
+  // TARJETA DE LOGIN
+  // ==========================================
+
+  Widget _buildLoginCard() {
+    return Container(
+      padding: const EdgeInsets.all(25),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.borde,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.035),
+            blurRadius: 25,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCoffeeLogo(size: 70),
-
-              const SizedBox(height: 22),
-
-              const Text(
-                'CAFETERÍA TEC',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2.3,
-                ),
-              ),
-
-              const SizedBox(height: 7),
-
-              Text(
-                'SISTEMA INSTITUCIONAL',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.55),
-                  fontSize: 9,
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 48,
-                height: 3,
-                color: AppColors.gold,
-              ),
-
-              const SizedBox(height: 28),
-
-              const Text(
-                'Tu espacio.\nTu sabor.\nTu comunidad.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 39,
-                  fontWeight: FontWeight.w800,
-                  height: 1.18,
-                  letterSpacing: -1.4,
-                ),
-              ),
-
-              const SizedBox(height: 22),
-
-              Text(
-                'Disfruta de una experiencia práctica y sencilla '
-                'para consultar nuestro menú y realizar tus pedidos.',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.72),
-                  fontSize: 15,
-                  height: 1.7,
-                ),
-              ),
-
-              const SizedBox(height: 35),
-
-              _buildFeature(
-                Icons.restaurant_menu_rounded,
-                'Explora nuestro menú',
-              ),
-
-              const SizedBox(height: 18),
-
-              _buildFeature(
-                Icons.shopping_bag_outlined,
-                'Consulta tus opciones',
-              ),
-
-              const SizedBox(height: 18),
-
-              _buildFeature(
-                Icons.account_circle_outlined,
-                'Acceso personalizado',
-              ),
-            ],
-          ),
-
-          Text(
-            'CAFETERÍA TEC  •  VERSIÓN 1.0',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.48),
-              fontSize: 9,
-              letterSpacing: 1.3,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ====================================================
-  // LOGOTIPO - TAZA DE CAFÉ
-  // ====================================================
-
-  Widget _buildCoffeeLogo({
-    double size = 66,
-  }) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.20),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.10),
-            blurRadius: 18,
-            offset: const Offset(0, 7),
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.local_cafe_rounded,
-        color: Colors.white,
-        size: size * 0.49,
-      ),
-    );
-  }
-
-  Widget _buildFeature(
-    IconData icon,
-    String text,
-  ) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          color: AppColors.gold,
-          size: 20,
-        ),
-        const SizedBox(width: 13),
-        Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ====================================================
-  // DISEÑO PARA CELULARES Y TABLETS
-  // ====================================================
-
-  Widget _buildMobileLayout(double width) {
-    final compact = width < 360;
-
-    final cardPadding = compact ? 19.0 : 25.0;
-
-    return Column(
-      children: [
-        SizedBox(height: compact ? 8 : 22),
-
-        _buildCoffeeLogo(
-          size: compact ? 64 : 76,
-        ),
-
-        const SizedBox(height: 18),
-
-        Text(
-          'CAFETERÍA TEC',
-          style: TextStyle(
-            color: AppColors.primary,
-            fontSize: compact ? 21 : 24,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 2.1,
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Tu espacio. Tu sabor. Tu comunidad.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: AppColors.secondary,
-            fontSize: 12,
-          ),
-        ),
-
-        const SizedBox(height: 30),
-
-        Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(
-            maxWidth: 480,
-          ),
-          padding: EdgeInsets.all(cardPadding),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-              color: AppColors.border,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withOpacity(0.06),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          child: _buildLoginForm(),
-        ),
-
-        const SizedBox(height: 25),
-
-        _buildFooter(),
-      ],
-    );
-  }
-
-  // ====================================================
-  // FORMULARIO
-  // ====================================================
-
-  Widget _buildLoginForm() {
-    return Form(
-      key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Bienvenido de nuevo',
+            'Iniciar sesión',
             style: TextStyle(
-              color: AppColors.text,
-              fontSize: 26,
+              color: AppColors.texto,
+              fontSize: 21,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
             ),
           ),
-
-          const SizedBox(height: 9),
-
+          const SizedBox(height: 7),
           const Text(
-            'Ingresa tus credenciales para continuar.',
+            'Utiliza tu matrícula institucional.',
             style: TextStyle(
-              color: AppColors.secondary,
-              fontSize: 13,
-              height: 1.5,
+              color: AppColors.gris,
+              fontSize: 12,
             ),
           ),
+          const SizedBox(height: 27),
 
-          const SizedBox(height: 30),
-
-          _buildLabel('MATRÍCULA'),
+          _buildLabel('Matrícula'),
 
           const SizedBox(height: 9),
 
-          TextFormField(
-            controller: _matriculaController,
+          TextField(
+            controller: matriculaController,
+            keyboardType: TextInputType.text,
             textInputAction: TextInputAction.next,
             decoration: _inputDecoration(
               hint: 'Ingresa tu matrícula',
               icon: Icons.badge_outlined,
             ),
-            validator: (value) {
-              if (value == null ||
-                  value.trim().length < 3) {
-                return 'Ingresa una matrícula válida.';
-              }
-
-              return null;
-            },
           ),
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 21),
 
-          _buildLabel('CONTRASEÑA'),
+          _buildLabel('Contraseña'),
 
           const SizedBox(height: 9),
 
-          TextFormField(
-            controller: _passwordController,
-            obscureText: _obscurePassword,
+          TextField(
+            controller: passwordController,
+            obscureText: ocultarPassword,
             textInputAction: TextInputAction.done,
-            onFieldSubmitted: (_) => _login(),
+            onSubmitted: (_) => _iniciarSesion(),
             decoration: _inputDecoration(
               hint: 'Ingresa tu contraseña',
               icon: Icons.lock_outline_rounded,
               suffix: IconButton(
-                onPressed: _isLoading
-                    ? null
-                    : () {
-                        setState(() {
-                          _obscurePassword =
-                              !_obscurePassword;
-                        });
-                      },
+                onPressed: () {
+                  setState(() {
+                    ocultarPassword = !ocultarPassword;
+                  });
+                },
                 icon: Icon(
-                  _obscurePassword
+                  ocultarPassword
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
-                  color: AppColors.secondary,
+                  color: AppColors.gris,
                   size: 20,
                 ),
               ),
             ),
-            validator: (value) {
-              if (value == null ||
-                  value.trim().isEmpty) {
-                return 'Ingresa tu contraseña.';
-              }
-
-              return null;
-            },
           ),
 
           const SizedBox(height: 28),
 
-          _buildLoginButton(),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton(
+              onPressed: cargando ? null : _iniciarSesion,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.verde,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                disabledBackgroundColor:
+                    AppColors.verde.withOpacity(0.6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: cargando
+                  ? const SizedBox(
+                      width: 23,
+                      height: 23,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Ingresar',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        SizedBox(width: 10),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 19,
+                        ),
+                      ],
+                    ),
+            ),
+          ),
 
           const SizedBox(height: 22),
 
           Row(
-            children: const [
+            children: [
               Expanded(
-                child: Divider(
-                  color: AppColors.border,
+                child: Container(
+                  height: 1,
+                  color: AppColors.borde,
                 ),
               ),
-              Padding(
+              const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  '¿NUEVO EN CAFETERÍA TEC?',
+                  '¿AÚN NO TIENES CUENTA?',
                   style: TextStyle(
-                    color: AppColors.secondary,
+                    color: AppColors.gris,
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.8,
                   ),
                 ),
               ),
               Expanded(
-                child: Divider(
-                  color: AppColors.border,
+                child: Container(
+                  height: 1,
+                  color: AppColors.borde,
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 19),
+          const SizedBox(height: 17),
 
-          OutlinedButton(
-            onPressed: _isLoading ? null : _openRegister,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.primary,
-              backgroundColor: Colors.white,
-              side: const BorderSide(
-                color: AppColors.border,
-              ),
-              padding: const EdgeInsets.symmetric(
-                vertical: 16,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.person_add_alt_1_rounded,
-                  size: 18,
-                ),
-                SizedBox(width: 9),
-                Text(
-                  'Crear una cuenta',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => RegistroScreen(),
                   ),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.verde,
+                side: const BorderSide(
+                  color: AppColors.verde,
+                  width: 1.2,
                 ),
-              ],
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              child: const Text(
+                'Crear una cuenta',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],
@@ -692,79 +584,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // ====================================================
-  // BOTÓN DE ACCESO
-  // ====================================================
+  // ==========================================
+  // CAMPOS
+  // ==========================================
 
-  Widget _buildLoginButton() {
-    return SizedBox(
-      height: 54,
-      child: FilledButton(
-        onPressed: _isLoading ? null : _login,
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor:
-              AppColors.primaryLight.withOpacity(0.6),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
-          ),
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: _isLoading
-              ? const SizedBox(
-                  key: ValueKey('loading'),
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Row(
-                  key: ValueKey('button'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Iniciar sesión',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(width: 10),
-                    Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 19,
-                    ),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  // ====================================================
-  // ETIQUETAS
-  // ====================================================
-
-  Widget _buildLabel(String text) {
+  Widget _buildLabel(String texto) {
     return Text(
-      text,
+      texto,
       style: const TextStyle(
-        color: AppColors.text,
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.1,
+        color: AppColors.texto,
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
-
-  // ====================================================
-  // CAMPOS DE TEXTO
-  // ====================================================
 
   InputDecoration _inputDecoration({
     required String hint,
@@ -773,9 +606,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
+      hintStyle: const TextStyle(
+        color: Color(0xFFB2B8B2),
+        fontSize: 12,
+      ),
       prefixIcon: Icon(
         icon,
-        color: AppColors.primaryLight,
+        color: AppColors.verdeClaro,
         size: 20,
       ),
       suffixIcon: suffix,
@@ -783,79 +620,61 @@ class _LoginScreenState extends State<LoginScreen> {
       fillColor: const Color(0xFFFAFBF8),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 15,
-        vertical: 18,
-      ),
-      hintStyle: const TextStyle(
-        color: Color(0xFFA6ADA6),
-        fontSize: 13,
+        vertical: 17,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(13),
+        borderSide: const BorderSide(
+          color: AppColors.borde,
+        ),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(13),
         borderSide: const BorderSide(
-          color: AppColors.border,
+          color: AppColors.borde,
         ),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(13),
         borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.4,
-        ),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-        ),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(
-          color: AppColors.error,
-          width: 1.4,
+          color: AppColors.verde,
+          width: 1.5,
         ),
       ),
     );
   }
 
-  // ====================================================
+  // ==========================================
   // PIE DE PÁGINA
-  // ====================================================
+  // ==========================================
 
   Widget _buildFooter() {
-    return const Column(
+    return Column(
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.verified_user_outlined,
-              color: AppColors.secondary,
-              size: 15,
-            ),
-            SizedBox(width: 7),
-            Text(
-              'Acceso para nuestra comunidad',
-              style: TextStyle(
-                color: AppColors.secondary,
-                fontSize: 11,
-              ),
-            ),
-          ],
+        const Text(
+          'CAFETERÍA TEC',
+          style: TextStyle(
+            color: AppColors.verde,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 2,
+          ),
         ),
-        SizedBox(height: 14),
-        Text(
-          'CAFETERÍA TEC  •  SISTEMA INSTITUCIONAL',
+        const SizedBox(height: 7),
+        const Text(
+          'Calidad y sabor en cada momento.',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.secondary,
-            fontSize: 9,
-            letterSpacing: 1,
-            fontWeight: FontWeight.w700,
+            color: AppColors.gris,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          '© 2026 Cafetería Tec',
+          style: TextStyle(
+            color: AppColors.gris,
+            fontSize: 10,
           ),
         ),
       ],
