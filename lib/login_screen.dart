@@ -198,85 +198,104 @@ class _LoginScreenState extends State<LoginScreen> {
   // DISEÑO PARA COMPUTADORA
   // ==========================================
 
-  Widget _buildDesktop() {
-    return Row(
-      children: [
-        Expanded(
-          flex: 5,
-          child: Container(
-            height: double.infinity,
-            padding: const EdgeInsets.all(55),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.verde,
-                  AppColors.verdeClaro,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildDesktopLogo(),
-                const SizedBox(height: 55),
-                const Text(
-                  'Tu momento,\ntu sabor,\ntu cafetería.',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 43,
-                    height: 1.2,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Disfruta de una experiencia práctica y sencilla '
-                  'para consultar nuestro menú y realizar tus pedidos.',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.75),
-                    fontSize: 16,
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 40),
-                Icon(
-                  Icons.local_cafe_rounded,
-                  size: 115,
-                  color: Colors.white.withOpacity(0.12),
-                ),
+
+Widget _buildDesktop() {
+  return Row(
+    children: [
+      Expanded(
+        flex: 5,
+        child: Container(
+          height: double.infinity,
+          padding: const EdgeInsets.all(55),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppColors.verde,
+                AppColors.verdeClaro,
               ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
           ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildDesktopLogo(),
+
+                      const SizedBox(height: 55),
+
+                      const Text(
+                        'Tu momento,\ntu sabor,\ntu cafetería.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 43,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      Text(
+                        'Disfruta de una experiencia práctica y sencilla '
+                        'para consultar nuestro menú y realizar tus pedidos.',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.75),
+                          fontSize: 16,
+                          height: 1.6,
+                        ),
+                      ),
+
+                      const SizedBox(height: 40),
+
+                      Icon(
+                        Icons.local_cafe_rounded,
+                        size: 115,
+                        color: Colors.white.withOpacity(0.12),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         ),
-        Expanded(
-          flex: 5,
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(45),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: 430,
-                ),
-                child: Column(
-                  children: [
-                    _buildBrandTitle(),
-                    const SizedBox(height: 35),
-                    _buildLoginCard(),
-                    const SizedBox(height: 25),
-                    _buildFooter(),
-                  ],
-                ),
+      ),
+
+      Expanded(
+        flex: 5,
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(45),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: 430,
+              ),
+              child: Column(
+                children: [
+                  _buildBrandTitle(),
+                  const SizedBox(height: 35),
+                  _buildLoginCard(),
+                  const SizedBox(height: 25),
+                  _buildFooter(),
+                ],
               ),
             ),
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
 
   // ==========================================
   // LOGOTIPO
