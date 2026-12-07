@@ -90,13 +90,13 @@ class _PerfilScreenState extends State<PerfilScreen> {
     return Scaffold(
       backgroundColor: _fondo,
       appBar: AppBar(
-        backgroundColor: _azulTec,
+        backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 1,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: const IconThemeData(color: Colors.black87),
         title: const Text(
-          'Mi Perfil (VERSIÓN NUEVA)',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          'Mi Perfil',
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
       ),
       body: SafeArea(
