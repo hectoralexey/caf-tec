@@ -225,13 +225,11 @@ Widget _buildDesktop() {
                     minHeight: constraints.maxHeight,
                   ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildDesktopLogo(),
-
                       const SizedBox(height: 55),
-
                       const Text(
                         'Tu momento,\ntu sabor,\ntu cafetería.',
                         style: TextStyle(
@@ -242,9 +240,7 @@ Widget _buildDesktop() {
                           letterSpacing: -1,
                         ),
                       ),
-
                       const SizedBox(height: 20),
-
                       Text(
                         'Disfruta de una experiencia práctica y sencilla '
                         'para consultar nuestro menú y realizar tus pedidos.',
@@ -254,9 +250,7 @@ Widget _buildDesktop() {
                           height: 1.6,
                         ),
                       ),
-
                       const SizedBox(height: 40),
-
                       Icon(
                         Icons.local_cafe_rounded,
                         size: 115,
@@ -270,7 +264,6 @@ Widget _buildDesktop() {
           ),
         ),
       ),
-
       Expanded(
         flex: 5,
         child: Center(
